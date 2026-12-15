@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PetCare Guide | AI Veterinary Assistant</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="style.css">
+<!-- jsPDF Library for Bulletproof & Non-Empty PDF Generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+
+<div class="app-core">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="brand-logo">
+      <i class="fas fa-paw"></i> PetCare Guide
+    </div>
+    <button class="new-chat-btn" onclick="startNewChat()">
+      <i class="fas fa-plus"></i> New Chat
+    </button>
+    <div class="history-list" id="historyList"></div>
+    
+    <!-- PDF Export Button in Sidebar Footer -->
+    <div class="sidebar-footer-actions">
+      <button id="exportPdfBtn" title="Download Official Medical Prescription (PDF)" class="sidebar-pdf-btn">
+        <i class="fas fa-file-pdf pdf-logo-icon"></i> <span>Export Prescription PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Chat Container -->
+  <div class="main-chat">
+    <div class="chat-container">
+      <div class="chat-header">
+        <div class="header-left">
+          <div class="logo-wrapper">
+            <i class="fas fa-stethoscope logo-icon"></i>
+          </div>
+          <div class="header-info">
+            <h3>PetCare Guide AI</h3>
+            <p>Veterinary Medical & Healthcare Specialist</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="clearHistoryBtn" title="Clear All Chat History"><i class="fas fa-trash-alt"></i></button>
+        </div>
+      </div>
+
+      <div class="chat-box" id="chatBox"></div>
+
+      <!-- Quick Messages Bar -->
+      <div class="quick-messages-container">
+        <button class="quick-chip" onclick="sendQuickMessage('What are the common symptoms of dog skin allergies?')">
+          <i class="fas fa-dog"></i> Dog skin allergies?
+        </button>
+        <button class="quick-chip" onclick="sendQuickMessage('My cat is vomiting and refusing food, what should I do?')">
+          <i class="fas fa-cat"></i> Cat vomiting/no food
+        </button>
+        <button class="quick-chip" onclick="sendQuickMessage('What is the best diet for a growing puppy?')">
+          <i class="fas fa-bone"></i> Puppy diet & nutrition
+        </button>
+        <button class="quick-chip" onclick="sendQuickMessage('When should my pet get core vaccinations?')">
+          <i class="fas fa-syringe"></i> Vaccination schedule
+        </button>
+      </div>
+
+      <div class="input-wrapper">
+        <div class="input-container">
+          <input type="text" id="userInput" placeholder="Ask PetCare Guide about your pet's health..." autocomplete="off">
+          <button id="sendBtn"><i class="fas fa-arrow-up"></i></button>
+        </div>
+        <div class="model-selector-wrapper">
+          <select id="modelSelect" class="model-select">
+            <option value="openai/gpt-oss-120b" selected>🌟 GPT OSS 120B (High Reasoning)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer class="cosmic-footer">
+  <div class="footer-credits">
+    &copy; 2026 Powered by <span>PetCare Guide Engine</span>. All Rights Reserved.
+  </div>
+
+  <div class="footer-info-grid">
+    <a href="mailto:aminosbk6@gmail.com" class="footer-item">
+      <i class="fas fa-envelope"></i> aminosbk6@gmail.com
+    </a>
+    <a href="tel:+21658664190" class="footer-item">
+      <i class="fas fa-phone-alt"></i> +216 58 664 190
+    </a>
+  </div>
+</footer>
+
+<script>
+  const GROQ_API_KEY = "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";
+
+  const chatBox = document.getElementById('chatBox');
+  const userInput = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const historyList = document.getElementById('historyList');
+  const modelSelect = document.getElementById('modelSelect');
+
+  let currentChatId = null;
+
+  const offlineFallbackDatabase = {
+    "vomiting": "Persistent vomiting requires immediate care. Treatment: Withhold food for 12 hours, provide electrolyte solutions. Medication: Metoclopramide 0.2mg/kg or Maropitant citrate (Cerenia) as prescribed by vet.",
+    "itching": "Scratching indicates allergies or parasites. Treatment: Medicated anti-itch baths. Medication: Oclacitinib (Apoquel) or Cetirizine per vet dosage.",
+    "toxic": "Emergency toxin exposure! Treatment: Immediate veterinary clinic visit for activated charcoal administration.",
+    "vaccine": "Core vaccination schedule: Start at 6-8 weeks with DHPP/FVRCP boosters every 3-4 weeks."
+  };
+
+  function getSmartOfflineResponse(userMessage) {
+    const msg = userMessage.toLowerCase();
+    for (const [keyword, response] of Object.entries(offlineFallbackDatabase)) {
+      if (msg.includes(keyword)) {
+        return response;
+      }
+    }
+    return "Network connection unavailable.";
+  }
+
+  function focusInputAndScrollBottom() {
+    if (chatBox) {
+      chatBox.scrollTo({
+        top: chatBox.scrollHeight,
+        behavior: 'smooth'
+      });
+    }
+    if (userInput) {
+      userInput.focus();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const clearBtn = document.getElementById('clearHistoryBtn');
+    if (clearBtn) clearBtn.onclick = clearAllHistory;
+
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    if (exportPdfBtn) exportPdfBtn.onclick = exportCurrentChatAsMedicalPDF;
+
+    if (sendBtn) sendBtn.onclick = () => sendMessage();
+    if (userInput) {
+      userInput.onkeypress = (e) => {
+        if (e.key === 'Enter') sendMessage();
+      };
+    }
+
+    renderHistorySidebar();
+    startNewChat();
+  });
+
+  function getChatHistory() {
+    const history = localStorage.getItem("petcare_chat_history");
+    return history ? JSON.parse(history) : {};
+  }
+
+  function saveChatHistory(history) {
+    localStorage.setItem("petcare_chat_history", JSON.stringify(history));
+  }
+
+  function startNewChat() {
+    currentChatId = "chat_" + Date.now();
+    if (chatBox) chatBox.innerHTML = ""; 
+    
+    const welcomeText = "Hello! I am PetCare Guide AI. How can I help you with your pet's health today?";
+    appendMessage(welcomeText, 'bot');
+    
+    const history = getChatHistory();
+    history[currentChatId] = { title: "New Consultation", messages: [] };
+    saveChatHistory(history);
+    renderHistorySidebar();
+    
+    focusInputAndScrollBottom();
+  }
+
+  function clearAllHistory() {
+    if (confirm("Are you sure you want to clear all consultation history?")) {
+      localStorage.removeItem("petcare_chat_history");
+      startNewChat();
+      renderHistorySidebar();
+    }
+  }
+
+  function exportCurrentChatAsMedicalPDF() {
+    const history = getChatHistory();
+    const currentChat = history[currentChatId];
+
+    if (!currentChat || !currentChat.messages || currentChat.messages.length === 0) {
+      alert("Please chat with the AI about your pet's medical case first to generate the prescription!");
+      return;
+    }
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      alert("PDF Generator library is loading... Please try again in a second.");
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+    
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 15;
+    let y = 15;
+
+    doc.setFillColor(14, 165, 233);
+    doc.rect(margin, y, pageWidth - (margin * 2), 24, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont("helvetica", "bold");
+    doc.text("PetCare Guide - Medical Prescription", margin + 5, y + 10);
+    
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.text("Official Veterinary Treatment & Medication Plan", margin + 5, y + 17);
+
+    y += 30;
+
+    doc.setDrawColor(226, 232, 240);
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(margin, y, pageWidth - (margin * 2), 18, 3, 3, 'FD');
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.text("Prescription ID: #" + currentChatId.slice(-6).toUpperCase(), margin + 5, y + 7);
+    doc.text("Date: " + new Date().toLocaleDateString(), pageWidth - margin - 40, y + 7);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text("Case / Issue: " + currentChat.title, margin + 5, y + 13);
+
+    y += 26;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Diagnosis, Treatment & Prescribed Medicines", margin, y);
+    
+    doc.setDrawColor(14, 165, 233);
+    doc.setLineWidth(0.5);
+    doc.line(margin, y + 2, pageWidth - margin, y + 2);
+
+    y += 10;
+
+    currentChat.messages.forEach(msg => {
+      const isUser = msg.sender === 'user';
+      const label = isUser ? 'Pet Owner Symptoms:' : 'Veterinary Treatment Plan & Medicines:';
+      
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.setTextColor(isUser ? 2 : 15, isUser ? 132 : 23, isUser ? 199 : 42);
+      
+      doc.text(label, margin, y);
+      y += 5;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(51, 65, 85);
+
+      const cleanedText = msg.text.replace(/\s+/g, ' ').trim();
+      const splitText = doc.splitTextToSize(cleanedText, pageWidth - (margin * 2) - 5);
+      
+      if (y + (splitText.length * 4) > 270) {
+        doc.addPage();
+        y = 20;
+      }
+
+      doc.text(splitText, margin + 2, y);
+      y += (splitText.length * 4) + 6;
+    });
+
+    if (y > 250) {
+      doc.addPage();
+      y = 20;
+    }
+    
+    y += 8;
+    doc.setDrawColor(203, 213, 225);
+    doc.line(margin, y, pageWidth - margin, y);
+    
+    y += 6;
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text("Verified by PetCare Guide AI Clinical Engine", margin, y);
+    doc.text("Contact: aminosbk6@gmail.com | +216 58 664 190", margin, y + 4);
+
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(14, 165, 233);
+    doc.text("VALID FOR PHARMACY PURCHASE", pageWidth - margin - 58, y + 2);
+
+    doc.save("PetCare_Prescription_" + currentChatId.slice(-6) + ".pdf");
+  }
+
+  function sendQuickMessage(suggestionText) {
+    sendMessage(suggestionText);
+  }
+
+  function showTypingIndicator() {
+    const messageDiv = document.createElement('div');
+    messageDiv.classList.add('message', 'bot');
+    
+    const avatarDiv = document.createElement('div');
+    avatarDiv.classList.add('message-avatar');
+    avatarDiv.innerHTML = '<i class="fas fa-stethoscope"></i>';
+
+    const textDiv = document.createElement('div');
+    textDiv.classList.add('message-content');
+    textDiv.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+    
+    messageDiv.appendChild(avatarDiv);
+    messageDiv.appendChild(textDiv);
+    if (chatBox) {
+      chatBox.appendChild(messageDiv);
+      focusInputAndScrollBottom();
+    }
+    return messageDiv;
+  }
+
+  async function sendMessage(customMessage = null) {
+    const message = customMessage ? customMessage.trim() : (userInput ? userInput.value.trim() : '');
+    if (!message) return;
+
+    const history = getChatHistory();
+    if (!history[currentChatId]) {
+      history[currentChatId] = { title: message.slice(0, 20) + "...", messages: [] };
+    }
+
+    appendMessage(message, 'user');
+    history[currentChatId].messages.push({ sender: 'user', text: message });
+    
+    if (!customMessage && userInput) {
+      if (history[currentChatId].messages.length === 1) {
+        history[currentChatId].title = message.slice(0, 22) + "...";
+      }
+      userInput.value = '';
+    }
+
+    saveChatHistory(history);
+    renderHistorySidebar();
+
+    const cleanMsg = message.toLowerCase().trim().replace(/[!.,?;:]/g, '');
+    const greetings = ['hello', 'hi', 'hey', 'bonjour', 'salut', 'coucou', 'مرحبا', 'أهلاً', 'اهلا', 'سلام'];
+
+    if (greetings.includes(cleanMsg) || cleanMsg.startsWith('hello') || cleanMsg.startsWith('hi')) {
+      const welcomeText = "Hello! Please describe your pet's medical problem or symptoms so I can provide the treatment and prescription.";
+      appendMessage(welcomeText, 'bot');
+      return;
+    }
+
+    const systemInstruction = `You are PetCare Guide AI, an elite veterinary specialist assistant.
+- STRICT RULE: ONLY answer questions about pets, animal healthcare, diseases, treatments, and medications.
+- PRESCRIPTION STYLE: When the user describes a pet's problem, you MUST provide a direct clinical response containing: 
+  1. Diagnosis.
+  2. Treatment steps.
+  3. Specific medicine names and dosages for pharmacy purchase.
+- Keep answers concise, direct, clean, and completely free of any extra spaces or weird characters.
+- Supported Languages: Respond in the user's language (English, French, Arabic, or Tunisian Darija).`;
+
+    const conversationHistory = history[currentChatId].messages.slice(-15).map(m => ({
+      role: m.sender === 'user' ? 'user' : 'assistant',
+      content: m.text
+    }));
+
+    const selectedModel = modelSelect ? modelSelect.value : 'openai/gpt-oss-120b';
+    const typingEl = showTypingIndicator();
+
+    const requestBody = {
+      model: selectedModel,
+      messages: [
+        { role: 'system', content: systemInstruction },
+        ...conversationHistory
+      ],
+      temperature: 0.3
+    };
+
+    if (selectedModel.includes("openai/gpt-oss-120b")) {
+      requestBody.max_completion_tokens = 512;
+      requestBody.reasoning_effort = "medium";
+    }
+
+    try {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + GROQ_API_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const data = await response.json();
+      if (typingEl) typingEl.remove();
+
+      if (data.choices && data.choices.length > 0) {
+        let botReply = data.choices[0].message.content.replace(/\s+/g, ' ').trim();
+        appendMessage(botReply, 'bot');
+        history[currentChatId].messages.push({ sender: 'bot', text: botReply });
+        saveChatHistory(history);
+      } else {
+        const errorMsg = data.error ? data.error.message : JSON.stringify(data);
+        const errReply = "API Error: " + errorMsg;
+        appendMessage(errReply, 'bot');
+        history[currentChatId].messages.push({ sender: 'bot', text: errReply });
+        saveChatHistory(history);
+      }
+    } catch (error) {
+      if (typingEl) typingEl.remove();
+      const fallbackReply = getSmartOfflineResponse(message);
+      appendMessage(fallbackReply, 'bot');
+      history[currentChatId].messages.push({ sender: 'bot', text: fallbackReply });
+      saveChatHistory(history);
+    }
+  }
+
+  function appendMessage(text, sender) {
+    const messageDiv = document.createElement('div');
+    messageDiv.classList.add('message', sender);
+
+    const avatarDiv = document.createElement('div');
+    avatarDiv.classList.add('message-avatar');
+    
+    if (sender === 'user') {
+      avatarDiv.innerHTML = '<i class="fas fa-user"></i>';
+    } else {
+      avatarDiv.innerHTML = '<i class="fas fa-stethoscope"></i>';
+    }
+
+    const contentDiv = document.createElement('div');
+    contentDiv.classList.add('message-content');
+    contentDiv.style.wordBreak = 'break-word';
+    contentDiv.style.overflowWrap = 'break-word';
+    contentDiv.innerHTML = text.replace(/\n/g, '<br>');
+
+    messageDiv.appendChild(avatarDiv);
+    messageDiv.appendChild(contentDiv);
+
+    if (chatBox) {
+      chatBox.appendChild(messageDiv);
+      focusInputAndScrollBottom();
+    }
+    return messageDiv;
+  }
+
+  function renderHistorySidebar() {
+    if (!historyList) return;
+    historyList.innerHTML = "";
+    const history = getChatHistory();
+    Object.keys(history).reverse().forEach(chatId => {
+      const item = document.createElement('div');
+      item.classList.add('history-item');
+      item.innerHTML = '<i class="fas fa-comment-medical"></i> ' + (history[chatId].title || "Consultation");
+      item.onclick = () => loadChat(chatId);
+      historyList.appendChild(item);
+    });
+  }
+
+  function loadChat(chatId) {
+    currentChatId = chatId;
+    if (chatBox) chatBox.innerHTML = "";
+    const history = getChatHistory();
+    if (history[chatId] && history[chatId].messages) {
+      history[chatId].messages.forEach(msg => appendMessage(msg.text, msg.sender === 'user' ? 'user' : 'bot'));
+    }
+    renderHistorySidebar();
+    focusInputAndScrollBottom();
+  }
+</script>
+
+</body>
+</html>
