@@ -34,7 +34,6 @@ body {
   overflow: hidden;
 }
 
-/* Sidebar & History List Styling */
 .sidebar {
   width: 260px;
   background-color: var(--bg-secondary);
@@ -147,11 +146,10 @@ body {
 }
 
 .pdf-logo-icon {
-  color: #f87171; /* لون أحمر مميز لشعار الـ PDF */
+  color: #f87171; 
   font-size: 1.2rem;
 }
 
-/* Main Chat Styling */
 .main-chat {
   flex: 1;
   display: flex;
@@ -161,7 +159,6 @@ body {
   overflow: hidden;
 }
 
-/* Main Chat Frame Container */
 .chat-container {
   display: flex;
   flex-direction: column;
@@ -233,7 +230,6 @@ body {
   color: var(--accent);
 }
 
-/* Chat Box with Inner Scrolling Only */
 .chat-box {
   flex: 1;
   overflow-y: auto;
@@ -244,7 +240,6 @@ body {
   min-height: 0;
 }
 
-/* Message Layout Alignment */
 .message {
   display: flex;
   align-items: flex-start;
@@ -254,19 +249,16 @@ body {
   flex-shrink: 0;
 }
 
-/* User Message (Right Side) */
 .message.user {
   align-self: flex-end;
   flex-direction: row-reverse;
 }
 
-/* Bot / Doctor Message (Left Side) */
 .message.bot {
   align-self: flex-start;
   flex-direction: row;
 }
 
-/* Message Avatars (Icons) */
 .message-avatar {
   width: 36px;
   height: 36px;
@@ -288,7 +280,6 @@ body {
   color: #38bdf8;
 }
 
-/* Message Bubble Content */
 .message-content {
   padding: 0.8rem 1rem;
   border-radius: 12px;
@@ -345,7 +336,6 @@ body {
   border-color: var(--accent);
 }
 
-/* Static Input Container at Bottom */
 .input-wrapper {
   display: flex;
   flex-direction: column;
@@ -401,10 +391,7 @@ body {
   border-radius: 4px;
   font-size: 0.8rem;
   outline: none;
-}
-
-/* Typing Indicator Animation */
-.typing-dots span {
+}.typing-dots span {
   height: 7px;
   width: 7px;
   float: none;
@@ -421,7 +408,6 @@ body {
   30% { transform: translateY(-4px); }
 }
 
-/* Footer Styling */
 .cosmic-footer {
   height: 70px;
   background-color: var(--bg-secondary);
