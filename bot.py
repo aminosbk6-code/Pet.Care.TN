@@ -2,13 +2,10 @@ import os
 from dotenv import load_dotenv
 from groq import Groq
 
-# تحميل متغيرات البيئة من ملف .env
 load_dotenv()
 
-# تهيئة عميل Groq (سيعتمد تلقائياً على مفتاح البيئة GROQ_API_KEY)
 client = Groq()
 
-# الـ System Prompt الصارم الخاص بـ PetCare Guide
 SYSTEM_PROMPT = (
     "You are PetCare Guide AI, an expert veterinary medical assistant. "
     "STRICT RULE: You ONLY answer questions related to pets, animal healthcare, "
@@ -41,11 +38,9 @@ try:
         stop=None
     )
     
-    # طباعة الإجابة تدريجياً (Streaming)
     for chunk in completion:
         print(chunk.choices[0].delta.content or "", end="")
         
-    print() # لإنهاء السطر بعد اكتمال الطباعة
-
+    print()
 except Exception as e:
     print(f"\nAn Error Occurred: {e}")
