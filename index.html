@@ -6,7 +6,6 @@
 <title>PetCare Guide | AI Veterinary Assistant</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="style.css">
-<!-- jsPDF Library for Bulletproof & Non-Empty PDF Generation -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 
@@ -14,7 +13,6 @@
 
 <div class="app-core">
 
-  <!-- Sidebar -->
   <div class="sidebar">
     <div class="brand-logo">
       <i class="fas fa-paw"></i> PetCare Guide
@@ -24,7 +22,6 @@
     </button>
     <div class="history-list" id="historyList"></div>
     
-    <!-- PDF Export Button in Sidebar Footer -->
     <div class="sidebar-footer-actions">
       <button id="exportPdfBtn" title="Download Official Medical Prescription (PDF)" class="sidebar-pdf-btn">
         <i class="fas fa-file-pdf pdf-logo-icon"></i> <span>Export Prescription PDF</span>
@@ -32,7 +29,6 @@
     </div>
   </div>
 
-  <!-- Main Chat Container -->
   <div class="main-chat">
     <div class="chat-container">
       <div class="chat-header">
@@ -52,7 +48,7 @@
 
       <div class="chat-box" id="chatBox"></div>
 
-      <!-- Quick Messages Bar -->
+    
       <div class="quick-messages-container">
         <button class="quick-chip" onclick="sendQuickMessage('What are the common symptoms of dog skin allergies?')">
           <i class="fas fa-dog"></i> Dog skin allergies?
